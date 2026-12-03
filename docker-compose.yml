@@ -1,0 +1,40 @@
+# ใบเตย Tea House: Go backend (Fiber + GORM/SQLite, RAG + NL2SQL) + Next.js frontend.
+#   cp .env.example .env    # optional: set ADMIN_API_KEY / LLM_API_KEY
+#   docker compose up -d --build
+#   open http://localhost:3000   (back office: http://localhost:3000/admin)
+name: baitoey-tea-shop
+
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-admin-secret}
+      SHOP_NAME: ${SHOP_NAME:-}
+      SEED: ${SEED:-true}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-}
+    volumes:
+      - backend-data:/data # SQLite database + uploaded product images
+    ports:
+      - "${BACKEND_PORT:-8080}:8080" # optional: direct API access
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # lets LLM_BASE_URL reach Ollama on the host (Linux)
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8080
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  backend-data:

@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/* ใบเตย Tea House design tokens */
+@theme {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+
+  --color-cream-50: #fdfbf6;
+  --color-cream-100: #f8f3e8;
+  --color-cream-200: #f0e7d3;
+  --color-cream-300: #e4d5b4;
+
+  --color-leaf-50: #f1f7ec;
+  --color-leaf-100: #ddebd1;
+  --color-leaf-200: #bcd8a6;
+  --color-leaf-300: #95bf76;
+  --color-leaf-400: #73a552;
+  --color-leaf-500: #568a3a;
+  --color-leaf-600: #426e2c;
+  --color-leaf-700: #345624;
+  --color-leaf-800: #24401b;
+  --color-leaf-900: #172b12;
+
+  --color-tea: #c98a2e;
+  --color-ink: #1f2a1c;
+
+  --shadow-soft: 0 10px 40px -12px rgb(36 64 27 / 0.18);
+  --shadow-lift: 0 24px 60px -18px rgb(36 64 27 / 0.32);
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-14px) rotate(6deg);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -400px 0;
+    }
+    to {
+      background-position: 400px 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream-50 text-ink font-sans antialiased;
+  }
+  /* Prompt reads best slightly tighter at display sizes (Thai stays legible at -0.01em). */
+  .font-display {
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    @apply bg-leaf-200 text-leaf-900;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@utility glass {
+  background: rgb(253 251 246 / 0.72);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+}
+
+@utility skeleton {
+  background: linear-gradient(90deg, #efe8d8 0px, #f8f3e8 120px, #efe8d8 240px);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #bcd8a6 transparent;
+}
+
+@utility bg-paper {
+  background-color: var(--color-cream-50);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgb(149 191 118 / 0.16), transparent 40%),
+    radial-gradient(circle at 85% 0%, rgb(201 138 46 / 0.12), transparent 35%);
+}
