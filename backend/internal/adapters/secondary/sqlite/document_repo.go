@@ -110,11 +110,12 @@ func (r *DocumentRepo) Search(ctx context.Context, query []float32, audiences []
 		DocumentID int64
 		Title      string
 		Audience   string
+		Source     string
 		Content    string
 		Embedding  []byte
 	}
 	err := r.db.WithContext(ctx).Table("document_chunks AS c").
-		Select("c.document_id, d.title, d.audience, c.content, c.embedding").
+		Select("c.document_id, d.title, d.audience, d.source, c.content, c.embedding").
 		Joins("JOIN documents d ON d.id = c.document_id").
 		Where("c.model = ? AND d.audience IN ?", model, audiences).
 		Scan(&rows).Error
@@ -125,7 +126,7 @@ func (r *DocumentRepo) Search(ctx context.Context, query []float32, audiences []
 	hits := make([]domain.ScoredChunk, 0, len(rows))
 	for _, row := range rows {
 		hits = append(hits, domain.ScoredChunk{
-			DocumentID: row.DocumentID, Title: row.Title, Audience: domain.Audience(row.Audience),
+			DocumentID: row.DocumentID, Title: row.Title, Audience: domain.Audience(row.Audience), Source: row.Source,
 			Content: row.Content, Score: cosine(query, qn, decodeVector(row.Embedding)),
 		})
 	}

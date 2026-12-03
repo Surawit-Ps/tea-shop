@@ -74,7 +74,7 @@ export type KnowledgeDocument = {
   created_at: string;
 };
 
-export type ScoredChunk = { document_id: number; title: string; audience: Audience; content: string; score: number };
+export type ScoredChunk = { document_id: number; title: string; audience: Audience; source: string; content: string; score: number };
 
 export type QueryResult = { columns: string[]; rows: Record<string, unknown>[]; truncated: boolean };
 

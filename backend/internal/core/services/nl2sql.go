@@ -40,7 +40,7 @@ Current UTC time: %s
 Schema:
 %s`
 
-func (s *nl2sqlService) Ask(ctx context.Context, actor domain.Actor, question string, history []domain.Message) (*domain.SQLAnswer, error) {
+func (s *nl2sqlService) Ask(ctx context.Context, actor domain.Actor, question string, history []domain.Message, hints []domain.ProductHint) (*domain.SQLAnswer, error) {
 	if !s.llm.Available() {
 		return nil, domain.ErrLLMUnavailable
 	}
@@ -57,7 +57,7 @@ func (s *nl2sqlService) Ask(ctx context.Context, actor domain.Actor, question st
 	case domain.RoleAdmin:
 		scope = "- The asker is a shop manager with access to all business data.\n"
 	}
-	sys := fmt.Sprintf(nl2sqlPrompt, scope, s.now().UTC().Format("2006-01-02 15:04:05"), s.sandbox.Schema(actor))
+	sys := fmt.Sprintf(nl2sqlPrompt, scope+hintRule(hints), s.now().UTC().Format("2006-01-02 15:04:05"), s.sandbox.Schema(actor))
 
 	msgs := []domain.Message{{Role: domain.MsgSystem, Content: sys}}
 	msgs = append(msgs, lastN(history, 6)...)
@@ -88,6 +88,23 @@ func (s *nl2sqlService) Ask(ctx context.Context, actor domain.Actor, question st
 		)
 	}
 	return ans, nil
+}
+
+// hintRule tells the model which products semantic search (RAG) matched. They are hints,
+// not a filter: retrieval can return near misses, so the model keeps only ids that fit.
+func hintRule(hints []domain.ProductHint) string {
+	if len(hints) == 0 {
+		return ""
+	}
+	items := make([]string, len(hints))
+	for i, h := range hints {
+		items[i] = fmt.Sprintf("id %d (%s)", h.ID, h.Name)
+	}
+	return "- Semantic search over product descriptions found these products related to the question: " +
+		strings.Join(items, ", ") + ". When the question asks about a property that is not part of product names " +
+		"(e.g. caffeine-free, good for milk tea, a gift idea), filter with products.id IN (...) using only the ids that " +
+		"really fit; the list can contain unrelated items. If the question names products or categories explicitly, " +
+		"match those by name instead and ignore this list.\n"
 }
 
 var fenceRe = regexp.MustCompile("(?s)```(?:sql|json)?\\s*(.*?)```")

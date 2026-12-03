@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 
 	"shopbot/internal/core/domain"
@@ -79,6 +80,7 @@ func (s *chatService) answerWithLLM(ctx context.Context, req domain.ChatRequest,
 	resp.Route = dec.Route
 
 	var contextParts []string
+	var hints []domain.ProductHint
 	if dec.Route == domain.RouteRAG || dec.Route == domain.RouteBoth {
 		hits, err := s.knowledge.Search(ctx, req.Actor, dec.SearchQuery, ragTopK)
 		if err != nil {
@@ -86,9 +88,14 @@ func (s *chatService) answerWithLLM(ctx context.Context, req domain.ChatRequest,
 		}
 		resp.Sources = hits
 		contextParts = append(contextParts, formatPassages(hits))
+		// RAG runs first so the products it matched can guide NL2SQL (e.g. "ชาไม่มีคาเฟอีน"
+		// matches descriptions, not names). Hints are only useful when both tools are used.
+		if dec.Route == domain.RouteBoth {
+			hints = productHints(hits)
+		}
 	}
 	if dec.Route == domain.RouteSQL || dec.Route == domain.RouteBoth {
-		ans, err := s.nl2sql.Ask(ctx, req.Actor, dec.SQLQuestion, hist)
+		ans, err := s.nl2sql.Ask(ctx, req.Actor, dec.SQLQuestion, hist, hints)
 		if err != nil {
 			slog.Warn("nl2sql", "err", err)
 			ans = &domain.SQLAnswer{Question: dec.SQLQuestion, Error: err.Error()}
@@ -206,6 +213,25 @@ func formatPassages(hits []domain.ScoredChunk) string {
 		fmt.Fprintf(&b, "\n(%d) %s:\n%s\n", i+1, h.Title, h.Content)
 	}
 	return b.String()
+}
+
+// productHints collects the distinct products among RAG hits (documents with source "product:<id>").
+func productHints(hits []domain.ScoredChunk) []domain.ProductHint {
+	var out []domain.ProductHint
+	seen := map[int64]bool{}
+	for _, h := range hits {
+		raw, ok := strings.CutPrefix(h.Source, productSourcePrefix)
+		if !ok {
+			continue
+		}
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, domain.ProductHint{ID: id, Name: h.Title})
+	}
+	return out
 }
 
 func formatSQL(a *domain.SQLAnswer) string {

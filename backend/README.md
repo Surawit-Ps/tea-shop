@@ -39,10 +39,12 @@ The core imports no Fiber, SQLite or HTTP-client code. To change the database or
 ```
 question ─► Router (LLM, JSON) ─┬─ rag  ─► KnowledgeService.Search (embeddings + cosine, filtered by audience)
                                 ├─ sql  ─► NL2SQL: LLM → SQL → SQLSandbox (self-corrects once if the query fails)
-                                ├─ both ─► both of the above
+                                ├─ both ─► RAG first, then NL2SQL with the products RAG matched as hints
                                 └─ none ─► small talk
                      ─► Answer LLM (role persona + context + history) ─► answer + sources + rows
 ```
+
+**RAG → NL2SQL hand-off (route `both`)**: RAG runs first. Product documents it matches (`source = product:<id>`) are passed to NL2SQL as hints such as "id 5 (ชาดอกคาโมมายล์ 50g), ...". The model is told to use `products.id IN (...)` when the question asks about a property that isn't in product names (e.g. "ชาไม่มีคาเฟอีน เหลือกี่ชิ้น"), to keep only the ids that really fit, and to ignore the list when the question names a product. RAG answers *which* products fit; SQL gives their live price and stock.
 
 One `ChatService` serves both sides. The **Actor** decides what the bot may see:
 

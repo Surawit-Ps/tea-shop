@@ -75,7 +75,9 @@ func (s *knowledgeService) Reindex(ctx context.Context) (int, error) {
 	return len(all), nil
 }
 
-func productSource(id int64) string { return fmt.Sprintf("product:%d", id) }
+const productSourcePrefix = "product:"
+
+func productSource(id int64) string { return fmt.Sprintf("%s%d", productSourcePrefix, id) }
 
 // IndexProduct stores a public product description so customers can search semantically.
 // Live numbers such as stock are left to NL2SQL.

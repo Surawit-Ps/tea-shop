@@ -53,7 +53,9 @@ type KnowledgeService interface {
 }
 
 type NL2SQLService interface {
-	Ask(ctx context.Context, actor domain.Actor, question string, history []domain.Message) (*domain.SQLAnswer, error)
+	// Ask turns a question into SQL and runs it. hints (optional) are products that RAG found
+	// relevant; the model may use their ids but is told to ignore them when they don't fit.
+	Ask(ctx context.Context, actor domain.Actor, question string, history []domain.Message, hints []domain.ProductHint) (*domain.SQLAnswer, error)
 }
 
 type ChatService interface {

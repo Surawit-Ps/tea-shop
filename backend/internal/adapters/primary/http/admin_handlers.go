@@ -282,7 +282,7 @@ func (s *Server) nl2sql(c *fiber.Ctx) error {
 	if err := bind(c, &r); err != nil {
 		return err
 	}
-	ans, err := s.svc.NL2SQL.Ask(c.UserContext(), actorOf(c), r.Question, nil)
+	ans, err := s.svc.NL2SQL.Ask(c.UserContext(), actorOf(c), r.Question, nil, nil)
 	if err != nil {
 		return err
 	}
